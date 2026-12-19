@@ -16,7 +16,8 @@ def get(rel):
     if url in seen:
         return seen[url]
     try:
-        with urllib.request.urlopen(url, timeout=60) as r:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36", "Accept": "*/*"})
+        with urllib.request.urlopen(req, timeout=60) as r:
             data = r.read()
         log.append(f"200 {len(data):>10} {url}")
     except Exception as e:
