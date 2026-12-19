@@ -1,0 +1,24 @@
+name: Visible Human export for build-a-neck
+on:
+  workflow_dispatch:
+  push:
+    branches: [vh-neck-export]
+    paths: [tools/vh_export.py, .github/workflows/vh-export.yml]
+permissions:
+  contents: write
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install pillow numpy
+      - run: python tools/vh_export.py
+      - name: Commit results to this branch
+        run: |
+          git config user.name "vh-export bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -f export
+          git commit -m "Export: $(date -u +%FT%TZ)" || echo "nothing new"
+          git push
