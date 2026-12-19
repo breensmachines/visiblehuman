@@ -1,0 +1,141 @@
+{
+ "format": "vhp-bricks-1",
+ "name": "Visible Human Head (0.147 mm)",
+ "image": "webp",
+ "brick": 64,
+ "apron": 1,
+ "atlasCols": 9,
+ "orientation": {
+  "x": "R",
+  "y": "P",
+  "z": "I"
+ },
+ "levels": [
+  {
+   "size": [
+    1104,
+    1576,
+    1477
+   ],
+   "spacing": [
+    0.147,
+    0.147,
+    0.147
+   ],
+   "bricks": [
+    18,
+    25,
+    24
+   ],
+   "empty": "///////n/w//H+B/AP8A+APgD4AfAH8A/APgD4A/AP4A/APwD8B/gP8B/w////////////////////v/7/+/P/x+gPsB7AOgD4AeAHoA+AHgB4AfAD4A+ADgA4AfAH4A/AHwD+B/4P//////////////7/+////+8fsB7gOwD4AeAHoA6ADAAwAPABwAcADAAQAHADwA8ADgA4AfAP8A/gf8//////////+////+//uH7we4D8AeADoA6ACAAQAGABwAYACAAQAGABgAYADAAQAHADwA+AHwH+D/4f///////////////wf4D8AfAD4A8ADAAQAHABgAIACAAAACAAgAIACAAAACABgAcADAA4A/AP8D/////////////w/+D+AfAD8A+ADAAQAHAAgAIACAAAACAAgAIACAAAACAAgAIADAAQAPAH4A/Af4////////////H/AfAH8A+ADgAwAHAAwAIACAAAACAAgAIACAAAACAAgAIACAAAAGABwA+ADgD8D/4P///z////w/gH8A/ADgAwAHABwAMACAAAACAAgAIACAAAACAAgAIACAAAACABgAcACAA4AeAPsB7/+////+4HsA7gCgA4AOABgAcACAAAACAAgAIACAAAACAAgAIACAAAACAAgAYADAAQAPAH4A/AP4//+///+C/wHwA4APABwAcADAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAAHADwA+AHwD+D//////x/+D8APAD4AcADAAQADAAgAIACAAAACAAgAIACAAAACAAgAIACAAAAGABgA4ACAB8A+gP//////f/z/8X8A+ADAAQADAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACABgAcADAA4AfAP8A/v//f/z/4f+D/wHgA4AHAAwAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAYADAA4APAH4A/Af8////8f+D/wP4A4AHABwAMACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAQAPAD4A+AHwD/D///+D/w/+D+APAB4AcACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAAHADwA+ADgB8A/wP/D/w/+P/g/gH8A+ADAAQADAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACABwA8ADgA8AfgP8A/w//f/x/4P8A/gHwA4AHABwAIACAAAACAAgAIACAAAACAAgAIACAAAACABgAcADAA4AfAH8A/gP8P/j/8f8B/wP4B8APAB4AcACAAQACAAgAIACAAAACAAgAIACAAAACABgAcADAAYAPAH4A/AP4D/D/4P+D/wf8D+AfgD8A/ADgAQAHABwAMACAAAACAAgAIACAAAACAAgAcADAAQAPAD4A+AHwD+B/wP+D/7//H/A/gH8A/gDwA4AHAB4AcADAAQACAAgAIACAAAACAAgAIADAAQAHAD4A+ADgh8E/h/////////7/4P8A/wH4B8APAD8AeADgAYAHAB4AcACAAQACAAgAIADAAAAHAB4A+DDg////////////////+f+D/wf8D/AfgD8A/ADwA4AHAB4AeADAAQAHAAwAMADAAAAHABwA+H/k///////////////////n/w/+H/g/wP8A/gHwA8APAD4A+ADgA4APAB4AeADgAYAnAP4B+P/7////////////////////////////4P8B/wP4D+AfAH8A/AHwB8APAD8A/ADwA4B/A/7/+P//////////////////////////",
+   "count": 6899
+  },
+  {
+   "size": [
+    552,
+    788,
+    739
+   ],
+   "spacing": [
+    0.294,
+    0.294,
+    0.294
+   ],
+   "bricks": [
+    9,
+    13,
+    12
+   ],
+   "empty": "/84NGhAgYMCAAQMP////37FBAQAAAAAAIMDAx///HxwQIAAAAAAAABhw8P/3AQMCBAAAAAAAAAAE+jcsAAAAAAAAAAAAAMDA/48HBAgAAAAAAAAAABDo//GAAAEAAAAAAAAAAQP/Px4QAAAAAAAAAAAwYODzwwMDBAAAAAAAAAAGDHx8eOCAAAEAAAAAIMCAg48fDxwYIEAAAAAABPj7///jwwMHDBgQIMCB/////w8=",
+   "count": 1027
+  },
+  {
+   "size": [
+    276,
+    394,
+    370
+   ],
+   "spacing": [
+    0.588,
+    0.588,
+    0.588
+   ],
+   "bricks": [
+    5,
+    7,
+    6
+   ],
+   "empty": "CQAA4YcQAAAeAAAAsCEAAMAMAQAAZggBgPUD",
+   "count": 170
+  },
+  {
+   "size": [
+    138,
+    197,
+    185
+   ],
+   "spacing": [
+    1.176,
+    1.176,
+    1.176
+   ],
+   "bricks": [
+    3,
+    4,
+    3
+   ],
+   "empty": "AAYAAAg=",
+   "count": 33
+  },
+  {
+   "size": [
+    69,
+    99,
+    93
+   ],
+   "spacing": [
+    2.352,
+    2.352,
+    2.352
+   ],
+   "bricks": [
+    2,
+    2,
+    2
+   ],
+   "empty": "AA==",
+   "count": 8
+  },
+  {
+   "size": [
+    35,
+    50,
+    47
+   ],
+   "spacing": [
+    4.704,
+    4.704,
+    4.704
+   ],
+   "bricks": [
+    1,
+    1,
+    1
+   ],
+   "empty": "AA==",
+   "count": 1
+  }
+ ],
+ "bytes": 1640337030,
+ "gaps": [],
+ "clipped": [],
+ "interpolated": [],
+ "missing": [],
+ "destroyed": [],
+ "provider_interpolated": [
+  171,
+  172,
+  173,
+  1394
+ ]
+}

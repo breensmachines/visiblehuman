@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visible Human MPR</title>
+<style>
+  :root {
+    --bg: #0b0c0e; --panel: #000; --chrome: #15171b; --chrome2: #1d2026; --line: #2a2e36;
+    --text: #d9dce2; --muted: #8a909c; --accent: #e8b04a;
+    --ax: #4ea8ff; --co: #58d07c; --sa: #ff6a6a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 13px/1.35 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { display: grid; grid-template-rows: auto 1fr auto; height: 100%; height: 100dvh; }
+  @media (max-width: 760px) {
+    header { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    header::-webkit-scrollbar { display: none; }
+    header > * { flex: none; }
+    footer { gap: 10px; font-size: 10.5px; }
+    #help { left: 8px; right: 8px; width: auto; max-height: 70%; overflow: auto; }
+  }
+  header { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--chrome);
+    border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { font-size: 13px; font-weight: 600; margin: 0 6px 0 0; letter-spacing: .02em; white-space: nowrap; }
+  .group { display: flex; align-items: center; gap: 2px; background: var(--chrome2); border: 1px solid var(--line);
+    border-radius: 6px; padding: 2px; }
+  .group label.t { color: var(--muted); padding: 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+  button { background: transparent; color: var(--text); border: 0; border-radius: 4px; padding: 4px 9px;
+    font: inherit; cursor: pointer; }
+  button:hover { background: #2a2e37; }
+  button.on { background: var(--accent); color: #111; }
+  select { background: var(--chrome2); color: var(--text); border: 1px solid var(--line); border-radius: 4px; font: inherit; padding: 2px 4px; }
+  .slider { display: flex; align-items: center; gap: 4px; padding: 0 6px; color: var(--muted); font-size: 11px; }
+  .slider input { width: 58px; accent-color: var(--accent); }
+  #stage { position: relative; overflow: hidden; background: var(--bg); touch-action: none; user-select: none; }
+  #gl, #ov { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #ov { pointer-events: none; }
+  footer { display: flex; gap: 18px; padding: 4px 10px; background: var(--chrome); border-top: 1px solid var(--line);
+    color: var(--muted); font: 11.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: nowrap; overflow: hidden; }
+  footer b { color: var(--text); font-weight: 500; }
+  #help { position: absolute; right: 12px; top: 12px; width: 330px; background: rgba(21,23,27,.97); border: 1px solid var(--line);
+    border-radius: 8px; padding: 12px 14px; display: none; z-index: 5; font-size: 12.5px; }
+  #help h2 { font-size: 13px; margin: 0 0 8px; }
+  #editor { position: absolute; left: 12px; bottom: 12px; width: 300px; background: rgba(21,23,27,.97); border: 1px solid var(--line);
+    border-radius: 8px; padding: 10px 12px; z-index: 4; font-size: 12.5px; }
+  #editor h2 { font-size: 13px; margin: 0 0 6px; }
+  #editor .row { display: flex; gap: 6px; align-items: center; margin: 6px 0; flex-wrap: wrap; }
+  #editor input[type=text] { flex: 1; min-width: 0; background: #0f1114; color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; font: inherit; }
+  #editor .hint { color: var(--muted); font-size: 11.5px; line-height: 1.4; }
+  #editor .ok { color: var(--co); }
+  #help table { border-collapse: collapse; width: 100%; }
+  #help td { padding: 2px 0; vertical-align: top; }
+  #help td:first-child { color: var(--accent); white-space: nowrap; padding-right: 10px; }
+  #notice { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 5; display: none;
+    max-width: min(640px, 92%); background: rgba(40, 30, 12, 0.94); color: var(--text); border: 1px solid var(--accent);
+    border-radius: 8px; padding: 9px 34px 9px 13px; font-size: 13px; line-height: 1.45; box-shadow: 0 4px 18px rgba(0,0,0,.45); }
+  #notice b { color: var(--accent); }
+  #notice a { color: var(--accent); }
+  #notice .x { position: absolute; top: 4px; right: 6px; background: none; border: 0; color: var(--muted); font-size: 18px;
+    cursor: pointer; padding: 2px 6px; }
+  #notice .x:hover { color: var(--text); }
+  #msg { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; z-index: 6; background: var(--bg); }
+  #msg .box { max-width: 520px; background: var(--chrome); border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px; }
+  #msg input { width: 100%; margin: 10px 0; background: #0f1114; color: var(--text); border: 1px solid var(--line); border-radius: 5px; padding: 7px; font: inherit; }
+  #msg code { color: var(--accent); }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 id="title">Visible Human MPR</h1>
+    <div class="group" id="tools">
+      <label class="t">Left drag</label>
+      <button data-tool="cross" class="on" title="Move crosshair (C)">Crosshair</button>
+      <button data-tool="scroll" title="Drag up/down to page through slices (S); handy on touch screens">Scroll</button>
+      <button data-tool="pan" title="Pan (P)">Pan</button>
+      <button data-tool="zoom" title="Zoom (Z)">Zoom</button>
+      <button data-tool="rotate" title="Rotate the other planes about this view (O)">Rotate</button>
+      <button data-tool="adjust" title="Brightness / contrast (B)">Adjust</button>
+    </div>
+    <div class="group" id="datasetbox" style="display:none">
+      <label class="t">Dataset</label>
+      <select id="dataset" title="Switch dataset"></select>
+    </div>
+    <div class="group" id="regionbox">
+      <label class="t">Region</label>
+      <select id="region" title="Jump to a region (shareable: the address ends in #region)"><option value="">Whole body</option></select>
+      <button id="dimbtn" class="on" title="Dim everything outside the region" style="display:none">Dim outside</button>
+    </div>
+    <div class="group" id="layouts">
+      <label class="t">Layout</label>
+      <button data-layout="row" class="on" title="Three across">1×3</button>
+      <button data-layout="big" title="One large, two small">1+2</button>
+    </div>
+    <div class="group">
+      <div class="slider">Bright<input id="s-bright" type="range" min="-0.5" max="0.5" step="0.01" value="0"></div>
+      <div class="slider">Contrast<input id="s-contrast" type="range" min="0.3" max="3" step="0.01" value="1"></div>
+      <div class="slider">Gamma<input id="s-gamma" type="range" min="0.4" max="2.5" step="0.01" value="1"></div>
+      <div class="slider">Sat<input id="s-sat" type="range" min="0" max="2" step="0.01" value="1"></div>
+      <select id="mode" title="Display mode">
+        <option value="0">Colour</option>
+        <option value="1">Red channel</option>
+        <option value="2">Grayscale</option>
+      </select>
+    </div>
+    <div class="group">
+      <select id="quality" title="Detail level">
+        <option value="2">Sharp (device px)</option>
+        <option value="1" selected>Balanced</option>
+        <option value="0.5">Fast</option>
+      </select>
+      <button id="interp" class="on" title="Trilinear interpolation (I)">Smooth</button>
+      <button id="xhair" class="on" title="Show crosshair (X)">Lines</button>
+      <button id="reset" title="Reset view (R)">Reset</button>
+      <button id="helpbtn" title="Controls (?)">?</button>
+    </div>
+  </header>
+  <div id="stage">
+    <canvas id="gl"></canvas>
+    <canvas id="ov"></canvas>
+    <div id="help">
+      <h2>Controls</h2>
+      <table>
+        <tr><td>Wheel</td><td>Scroll through slices (Shift = ×10)</td></tr>
+        <tr><td>Ctrl/⌘ + wheel, pinch</td><td>Zoom at cursor</td></tr>
+        <tr><td>Left drag</td><td>Current tool (toolbar)</td></tr>
+        <tr><td>Middle / Shift + drag</td><td>Pan</td></tr>
+        <tr><td>Right drag</td><td>Zoom</td></tr>
+        <tr><td>Dots on the lines</td><td>Drag to rotate the planes (oblique); Shift + drag turns only that line (double-oblique)</td></tr>
+        <tr><td>Alt/Option + drag</td><td>Rotate the other two planes from anywhere in the panel</td></tr>
+        <tr><td>↑ ↓ / PgUp PgDn</td><td>Slice under the cursor</td></tr>
+        <tr><td>Double-click</td><td>Maximise / restore panel</td></tr>
+        <tr><td>1 2 3</td><td>Maximise axial / coronal / sagittal</td></tr>
+        <tr><td>R · X · I</td><td>Reset · crosshair lines · interpolation</td></tr>
+        <tr><td>Region menu / labels</td><td>Jump to a region; Esc or "Whole body" to go back. Each region has its own link (#name).</td></tr>
+      </table>
+      <p style="color:var(--muted);margin:10px 0 0">Bricks stream in coarse-to-fine; the status bar shows what is loading.</p>
+    </div>
+    <div id="editor" style="display:none"></div>
+    <div id="notice"><button class="x" title="Dismiss">&times;</button><div id="noticetext"></div></div>
+    <div id="msg"><div class="box">
+      <h2 style="margin-top:0;font-size:15px">Load a dataset</h2>
+      <div id="msgtext">Couldn't load <code>info.json</code>.</div>
+      <input id="urlin" placeholder="https://…/web/  (folder containing info.json)">
+      <button id="urlgo" class="on">Open</button>
+    </div></div>
+  </div>
+  <footer id="status"></footer>
+</div>
+
+<script>
+"use strict";
+// ============================================================================ small vector helpers
+const V = {
+  add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+  sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+  mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s],
+  dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+  cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
+  rot(vec, axis, th) { // Rodrigues
+    const c = Math.cos(th), s = Math.sin(th), k = axis;
+    const kv = V.cross(k, vec), kd = V.dot(k, vec);
+    return [vec[0] * c + kv[0] * s + k[0] * kd * (1 - c), vec[1] * c + kv[1] * s + k[1] * kd * (1 - c), vec[2] * c + kv[2] * s + k[2] * kd * (1 - c)];
+  },
+};
+
+// ============================================================================ state
+const params = new URLSearchParams(location.search);
+const TOUCH = matchMedia("(pointer: coarse)").matches || /iPhone|iPad|Android|Mobi/i.test(navigator.userAgent);
+const MEM_BUDGET = (+params.get("mem") || (TOUCH ? 200 : 640)) * 1024 * 1024;  // phones kill tabs that use too much GPU memory
+const MAX_INFLIGHT = 10;
+const state = {
+  info: null, base: "", levels: [], B: 64, S: 66, cols: 9, ext: "webp",
+  c: [0, 0, 0], views: [], tool: "cross", layout: "row", maxed: -1,
+  bright: 0, contrast: 1, gamma: 1, sat: 1, mode: 0, quality: 1, interp: true, lines: true, interpSet: new Set(), gapSet: new Set(), clipSet: new Set(), missSet: new Set(), destSet: new Set(), provSet: new Set(),
+  frame: 0, dirty: true, regions: [], region: null, dimOutside: true, edit: false, editSel: null,
+};
+const cache = new Map();     // key -> {tex, bytes, used}
+const inflight = new Map();  // key -> true
+const failed = new Set();
+let cacheBytes = 0, memFull = false, wanted = [], loadedCount = 0;
+
+const stage = document.getElementById("stage");
+const glc = document.getElementById("gl");
+const ovc = document.getElementById("ov");
+const ov = ovc.getContext("2d");
+const gl = glc.getContext("webgl2", { antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: true });
+
+// ============================================================================ GL setup
+const VS = `#version 300 es
+in vec2 a_ab;
+uniform vec2 u_toNdc;
+uniform vec3 u_p, u_u, u_v;
+out vec3 v_world;
+void main() {
+  v_world = u_p + a_ab.x * u_u + a_ab.y * u_v;
+  gl_Position = vec4(a_ab.x * u_toNdc.x, -a_ab.y * u_toNdc.y, 0.0, 1.0);
+}`;
+const FS = `#version 300 es
+precision highp float;
+precision highp sampler3D;
+in vec3 v_world;
+uniform sampler3D u_tex;
+uniform vec3 u_origin, u_spacing;
+uniform float u_S, u_bright, u_contrast, u_gamma, u_sat, u_dim;
+uniform vec3 u_bmin, u_bmax;
+uniform int u_mode;
+out vec4 o;
+void main() {
+  vec3 local = (v_world - u_origin) / u_spacing;
+  vec3 col = texture(u_tex, (local + 1.0) / u_S).rgb;
+  if (max(col.r, max(col.g, col.b)) < 0.5 / 255.0) { o = vec4(0, 0, 0, 1); return; }
+  float l = dot(col, vec3(0.299, 0.587, 0.114));
+  if (u_mode == 1) col = vec3(col.r); else if (u_mode == 2) col = vec3(l);
+  col = mix(vec3(l), col, u_sat);
+  col = (col - 0.5) * u_contrast + 0.5 + u_bright;
+  col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / u_gamma));
+  if (any(lessThan(v_world, u_bmin)) || any(greaterThan(v_world, u_bmax))) col *= u_dim;
+  o = vec4(col, 1.0);
+}`;
+let prog, loc = {}, vbo, vao;
+function initGL() {
+  if (!gl) throw new Error("WebGL2 is not available in this browser.");
+  const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x);
+    if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
+  prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  for (const n of ["u_toNdc", "u_p", "u_u", "u_v", "u_tex", "u_origin", "u_spacing", "u_S", "u_bright", "u_contrast", "u_gamma", "u_sat", "u_mode", "u_dim", "u_bmin", "u_bmax"])
+    loc[n] = gl.getUniformLocation(prog, n);
+  vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  const a = gl.getAttribLocation(prog, "a_ab");
+  gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+}
+
+// ============================================================================ brick decoding (worker pool, main-thread fallback)
+const WORKER_SRC = `
+self.onmessage = async (e) => {
+  const { id, url, S, cols } = e.data;
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const bmp = await createImageBitmap(await r.blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+    const cv = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(bmp.width, bmp.height)
+      : Object.assign(document.createElement("canvas"), { width: bmp.width, height: bmp.height });
+    const cx = cv.getContext("2d", { willReadFrequently: true });
+    cx.drawImage(bmp, 0, 0);
+    const px = cx.getImageData(0, 0, bmp.width, bmp.height).data, W = bmp.width;
+    const out = new Uint8Array(S * S * S * 3);
+    let o = 0;
+    for (let z = 0; z < S; z++) {
+      const tr = Math.floor(z / cols), tc = z % cols;
+      for (let y = 0; y < S; y++) {
+        let i = ((tr * S + y) * W + tc * S) * 4;
+        for (let x = 0; x < S; x++, i += 4) { out[o++] = px[i]; out[o++] = px[i + 1]; out[o++] = px[i + 2]; }
+      }
+    }
+    self.postMessage({ id, data: out }, [out.buffer]);
+  } catch (err) { self.postMessage({ id, error: String(err) }); }
+};`;
+const decodeOnMain = (() => { // same code, run on this thread when workers are unavailable
+  const f = new Function("self", WORKER_SRC + "; return self.onmessage;");
+  return (job, done) => { const fake = { postMessage: m => done(m) }; f(fake)({ data: job }); };
+})();
+let workers = [], useWorkers = true, rr = 0, jobId = 0;
+const jobs = new Map();
+function initWorkers() {
+  if (typeof OffscreenCanvas === "undefined" || typeof Worker === "undefined") { useWorkers = false; return; }
+  try {
+    const url = URL.createObjectURL(new Blob([WORKER_SRC], { type: "text/javascript" }));
+    const n = Math.min(6, Math.max(2, (navigator.hardwareConcurrency || 4) - 1));
+    for (let i = 0; i < n; i++) {
+      const w = new Worker(url);
+      w.onmessage = e => finishJob(e.data);
+      w.onerror = () => { if (useWorkers) { useWorkers = false; for (const [id, j] of jobs) decodeOnMain(j.msg, finishJob); } };
+      workers.push(w);
+    }
+  } catch (e) { useWorkers = false; }
+}
+function decode(msg, cb) {
+  const id = ++jobId; msg.id = id; jobs.set(id, { msg, cb });
+  if (useWorkers) workers[rr++ % workers.length].postMessage(msg); else decodeOnMain(msg, finishJob);
+}
+function finishJob(m) { const j = jobs.get(m.id); if (!j) return; jobs.delete(m.id); j.cb(m); }
+
+// ============================================================================ dataset
+function b64bits(s, n) {
+  const bin = atob(s), out = new Uint8Array(n);
+  for (let i = 0; i < n; i++) out[i] = (bin.charCodeAt(i >> 3) >> (i & 7)) & 1;
+  return out;
+}
+async function loadDataset(base) {
+  if (!base.endsWith("/")) base += "/";
+  const info = await (await fetch(base + "info.json")).json();
+  state.info = info; state.base = new URL(base, location.href).href;
+  state.interpSet = new Set(info.interpolated || []); state.gapSet = new Set(info.gaps || []); state.clipSet = new Set(info.clipped || []); state.missSet = new Set(info.missing || []); state.destSet = new Set(info.destroyed || []); state.provSet = new Set(info.provider_interpolated || []);
+  state.B = info.brick; state.S = info.brick + 2 * info.apron; state.cols = info.atlasCols; state.ext = info.image;
+  state.levels = info.levels.map((L, i) => {
+    const [nx, ny, nz] = L.bricks;
+    return { i, size: L.size, sp: L.spacing, nb: L.bricks, empty: b64bits(L.empty, nx * ny * nz),
+             bw: L.spacing.map(s => s * info.brick), count: L.count, maxSp: Math.max(...L.spacing) };
+  });
+  document.getElementById("title").textContent = info.name || "Visible Human MPR";
+  document.title = (info.name || "Visible Human") + " · MPR";
+  setupOrientation(info.orientation || { x: "R", y: "P", z: "I" });
+  resetViews();
+  // prefetch the coarse levels so there is always something on screen
+  for (let li = state.levels.length - 1; li >= 0; li--) {
+    const L = state.levels[li];
+    if (L.count > 96) break;
+    for (let bz = 0; bz < L.nb[2]; bz++) for (let by = 0; by < L.nb[1]; by++) for (let bx = 0; bx < L.nb[0]; bx++)
+      if (!L.empty[(bz * L.nb[1] + by) * L.nb[0] + bx]) wanted.push({ key: `${li}/${bz}_${by}_${bx}`, li, bz, by, bx, pr: -1e9 + li });
+  }
+  pump();
+  state.dirty = true;
+}
+
+// ============================================================================ orientation & views
+const P = {}; // world vectors for patient Left, Posterior, Inferior
+function setupOrientation(o) {
+  const axes = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
+  const pos = { L: "L", P: "P", I: "I" }, neg = { R: "L", A: "P", S: "I" };
+  for (const ax of "xyz") {
+    const c = (o[ax] || "").toUpperCase();
+    if (pos[c]) P[pos[c]] = axes[ax]; else if (neg[c]) P[neg[c]] = V.mul(axes[ax], -1);
+  }
+  if (!P.L || !P.P || !P.I) { P.L = [-1, 0, 0]; P.P = [0, 1, 0]; P.I = [0, 0, 1]; }
+}
+function extentMM() { const L = state.levels[0]; return L.size.map((s, i) => s * L.sp[i]); }
+function resetViews() {
+  const E = extentMM();
+  state.c = V.mul(E, 0.5);
+  const mk = (name, color, u, v) => ({ name, color, u, v, n: V.cross(u, v), f: state.c.slice(), mmpp: 1, fitted: false });
+  state.views = [
+    mk("Axial", "--ax", P.L, P.P),
+    mk("Coronal", "--co", P.L, P.I),
+    mk("Sagittal", "--sa", P.P, P.I),
+  ];
+  state.views.forEach(v => v.fitted = false);
+  state.dirty = true;
+}
+function fitView(v, r) {
+  const E = extentMM();
+  const ext = a => Math.abs(a[0]) * E[0] + Math.abs(a[1]) * E[1] + Math.abs(a[2]) * E[2];
+  v.mmpp = Math.max(ext(v.u) / r.w, ext(v.v) / r.h) * 1.04;
+  v.fitted = true;
+}
+function patientLabel(d) {
+  const comps = [["L", "R", V.dot(d, P.L)], ["P", "A", V.dot(d, P.P)], ["I", "S", V.dot(d, P.I)]]
+    .map(([p, n, x]) => [x >= 0 ? p : n, Math.abs(x)]).sort((a, b) => b[1] - a[1]);
+  return comps[0][0] + (comps[1][1] > 0.3 ? comps[1][0].toLowerCase() : "");
+}
+
+// ============================================================================ regions
+// Boxes in mm, volume (array) coordinates: x toward patient left, y toward anterior, z toward inferior.
+// Set by Matt B in the region editor (Dec 2026). Refine with ?edit=1 and save data/regions.json.
+const DEFAULT_REGIONS = [
+  { id: "head", name: "Head", box: { min: [249.9, 79, 0], max: [430.9, 293.3, 176.7] } },
+  { id: "face-neck", name: "Face & neck", box: { min: [245.8, 47.5, 80.3], max: [433.1, 296.5, 354.5] } },
+  { id: "thorax", name: "Thorax", box: { min: [155.5, 20, 234.1], max: [544.2, 284, 514.4] } },
+  { id: "abdomen-pelvis", name: "Abdomen & pelvis", box: { min: [143.9, 20, 417.7], max: [549.5, 304, 942.9] } },
+  { id: "upper-extremity-right", group: "Upper extremity", name: "Upper extremity (right)", box: { min: [80.6, 40, 244], max: [228, 277, 832] } },
+  { id: "upper-extremity-left", group: "Upper extremity", name: "Upper extremity (left)", box: { min: [495, 33.7, 244], max: [622.9, 277, 832] } },
+  { id: "lower-extremity", group: "Lower extremity", name: "Lower extremities", box: { min: [137.6, 27.4, 832], max: [554.8, 256.6, 1711] } },
+  { id: "lower-extremity-right", group: "Lower extremity", name: "Lower extremity (right)", box: { min: [143.2, 40, 832], max: [343.1, 238, 1711] } },
+  { id: "lower-extremity-left", group: "Lower extremity", name: "Lower extremity (left)", box: { min: [327.1, 40, 832], max: [554, 238, 1711] } },
+];
+function clampBox(b) {
+  const E = extentMM();
+  for (let k = 0; k < 3; k++) {
+    let a = Math.max(0, Math.min(E[k], b.min[k])), c = Math.max(0, Math.min(E[k], b.max[k]));
+    if (c < a) [a, c] = [c, a];
+    if (c - a < 2) c = Math.min(E[k], a + 2);
+    b.min[k] = a; b.max[k] = c;
+  }
+  return b;
+}
+async function loadRegions() {
+  let list = null;
+  try { const r = await fetch(state.base + "regions.json", { cache: "no-cache" }); if (r.ok) list = await r.json(); } catch (e) { /* optional file */ }
+  if (state.edit) { try { const d = localStorage.getItem("vhp-regions-draft"); if (d) list = JSON.parse(d); } catch (e) { /* no storage */ } }
+  if ((!Array.isArray(list) || !list.length) && /female/i.test(state.info.name || "")) list = DEFAULT_REGIONS;
+  if (!Array.isArray(list)) list = [];
+  state.regions = list.map(r => ({ ...r, box: clampBox({ min: r.box.min.slice(), max: r.box.max.slice() }) }));
+  buildRegionMenu();
+}
+function buildRegionMenu() {
+  const sel = document.getElementById("region");
+  document.getElementById("regionbox").style.display = state.regions.length || state.edit ? "" : "none";
+  const cur = state.region ? state.region.id : "";
+  sel.innerHTML = '<option value="">Whole body</option>';
+  const groups = new Map();
+  for (const r of state.regions) {
+    if (r.group) { if (!groups.has(r.group)) { const g = document.createElement("optgroup"); g.label = r.group; groups.set(r.group, g); sel.appendChild(g); } }
+    const o = document.createElement("option"); o.value = r.id; o.textContent = r.name;
+    (r.group ? groups.get(r.group) : sel).appendChild(o);
+  }
+  sel.value = cur;
+}
+function boxCenter(b) { return [0, 1, 2].map(k => (b.min[k] + b.max[k]) / 2); }
+function fitToBox(v, r, b) {
+  const s = [0, 1, 2].map(k => b.max[k] - b.min[k]);
+  const ext = a => Math.abs(a[0]) * s[0] + Math.abs(a[1]) * s[1] + Math.abs(a[2]) * s[2];
+  v.mmpp = Math.max(ext(v.u) / r.w, ext(v.v) / r.h) * 1.06;
+  v.f = boxCenter(b); v.fitted = true;
+}
+// Region notes: a region may carry "note" (HTML) in regions.json; built-in notes for the Visible Human Female.
+const FEMALE_NOTES = {
+  head: '<b>Note:</b> the brain in this specimen is herniated and distorted, so it is a poor ' +
+        'reference for brain anatomy. For the brain, see the dedicated <a href="{head}">Visible Human Head</a> ' +
+        '(a separate, well-preserved specimen at 0.147&nbsp;mm with injected vessels).',
+};
+const noticeDismissed = new Set();
+function regionNote(reg) {
+  if (!reg) return "";
+  if (reg.note) return reg.note;
+  return /female/i.test(state.info.name || "") ? (FEMALE_NOTES[reg.id] || "") : "";
+}
+function showRegionNote(reg) {
+  const box = document.getElementById("notice");
+  const html = regionNote(reg);
+  if (!html || noticeDismissed.has(reg.id)) { box.style.display = "none"; return; }
+  const head = (state.datasets || []).find(d => d.id === "head");
+  const q = new URLSearchParams(location.search); q.set("data", head ? head.data : "head/");
+  document.getElementById("noticetext").innerHTML = html.replace("{head}", location.pathname + "?" + q.toString());
+  box.style.display = "block";
+  box.querySelector(".x").onclick = () => { noticeDismissed.add(reg.id); box.style.display = "none"; };
+}
+function enterRegion(id, fromHash) {
+  const reg = state.regions.find(r => r.id === id) || null;
+  state.region = reg;
+  showRegionNote(reg);
+  resetViews();
+  if (reg) state.c = boxCenter(reg.box);
+  state.views.forEach(v => { v.f = state.c.slice(); });
+  layout();
+  state.views.forEach((v, i) => { if (rects[i]) { if (reg) fitToBox(v, rects[i], reg.box); else fitView(v, rects[i]); } });
+  document.getElementById("region").value = reg ? reg.id : "";
+  document.getElementById("dimbtn").style.display = reg ? "" : "none";
+  if (!fromHash) {
+    const h = reg ? "#" + reg.id : "";
+    if (location.hash !== h) history.replaceState(null, "", location.pathname + location.search + h);
+  }
+  if (state.edit) { state.editSel = reg ? reg.id : state.editSel; renderEditor(); }
+  state.dirty = true;
+}
+window.addEventListener("hashchange", () => enterRegion(decodeURIComponent(location.hash.slice(1)), true));
+
+// region boxes drawn in a view (axis-aligned views only): returns screen rect or null
+function boxRect(v, r, b) {
+  if (isOblique(v)) return null;
+  const q1 = state.c.slice(), q2 = state.c.slice();
+  const iu = v.u.map(Math.abs).indexOf(1), iv = v.v.map(Math.abs).indexOf(1);
+  if (iu < 0 || iv < 0) return null;
+  q1[iu] = b.min[iu]; q1[iv] = b.min[iv]; q2[iu] = b.max[iu]; q2[iv] = b.max[iv];
+  const [x1, y1] = toScreen(v, r, q1), [x2, y2] = toScreen(v, r, q2);
+  return { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1), iu, iv,
+           // which box bound sits on each screen edge
+           left: (x1 < x2) ? ["min", iu] : ["max", iu], right: (x1 < x2) ? ["max", iu] : ["min", iu],
+           top: (y1 < y2) ? ["min", iv] : ["max", iv], bottom: (y1 < y2) ? ["max", iv] : ["min", iv] };
+}
+let regionHits = [];
+function drawRegionBoxes(v, vi, r) {
+  const editing = state.edit;
+  if (state.region && !editing) return;
+  if (!editing && v.name === "Axial") return;  // whole-body map: coronal and sagittal only
+  const list = editing ? state.regions.filter(g => g.id === state.editSel || !state.region) : state.regions;
+  for (const g of list) {
+    // in whole-body view, skip the per-side boxes when a combined one covers them (keeps labels readable)
+    if (!editing && /-(right|left)$/.test(g.id) && state.regions.some(o => o.id === g.id.replace(/-(right|left)$/, ""))) continue;
+    const br = boxRect(v, r, g.box); if (!br) continue;
+    const sel = editing && g.id === state.editSel, hov = regionHover === g.id;
+    ov.save();
+    ov.setLineDash(sel ? [] : [5, 4]); ov.lineWidth = sel ? 2 : 1;
+    ov.strokeStyle = sel ? "#e8b04a" : hov ? "rgba(232,176,74,.95)" : "rgba(232,176,74,.55)";
+    ov.strokeRect(br.x + 0.5, br.y + 0.5, br.w, br.h);
+    if (!state.region) {
+      ov.setLineDash([]); ov.font = "600 11.5px ui-sans-serif, system-ui, sans-serif"; ov.textAlign = "left"; ov.textBaseline = "middle";
+      const label = g.group && !/-(right|left)$/.test(g.id) ? g.group : g.name, tw = ov.measureText(label).width + 14;
+      const lx = Math.max(r.x + 4, Math.min(br.x + 4, r.x + r.w - tw - 4)), ly = Math.max(r.y + 50, br.y + 4);
+      ov.shadowBlur = 0; ov.fillStyle = hov ? "#e8b04a" : "rgba(20,22,26,.85)"; ov.fillRect(lx, ly, tw, 18);
+      ov.fillStyle = hov ? "#111" : "#e8b04a"; ov.fillText(label, lx + 7, ly + 9.5);
+      regionHits.push({ x: lx, y: ly, w: tw, h: 18, id: g.id, vi });
+    }
+    ov.restore();
+  }
+}
+let regionHover = null;
+
+// ---------------- editor (open the viewer with ?edit=1)
+function renderEditor() {
+  const el = document.getElementById("editor");
+  if (!state.edit) { el.style.display = "none"; return; }
+  el.style.display = "block";
+  const g = state.regions.find(r => r.id === state.editSel);
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  el.innerHTML = `<h2>Region editor</h2>
+    <div class="row"><select id="ed-sel" style="flex:1">${state.regions.map(r => `<option value="${esc(r.id)}"${r.id === state.editSel ? " selected" : ""}>${esc(r.name)}</option>`).join("")}</select></div>
+    ${g ? `<div class="row"><input type="text" id="ed-name" value="${esc(g.name)}" title="Name"><input type="text" id="ed-group" value="${esc(g.group || "")}" placeholder="group (optional)" title="Menu group"></div>
+    <div class="hint">Drag the yellow box edges in the axial, coronal and sagittal panels. Box (mm): x ${g.box.min[0].toFixed(0)}–${g.box.max[0].toFixed(0)}, y ${g.box.min[1].toFixed(0)}–${g.box.max[1].toFixed(0)}, z ${g.box.min[2].toFixed(0)}–${g.box.max[2].toFixed(0)}</div>` : ""}
+    <div class="row"><button id="ed-new">New from view</button><button id="ed-del">Delete</button><button id="ed-reset">Defaults</button></div>
+    <div class="row"><button id="ed-copy" class="on">Copy regions.json</button><button id="ed-dl">Download</button><span id="ed-msg" class="ok"></span></div>
+    <div class="hint">Upload the file next to info.json (data/regions.json). Your edits are kept in this browser until then.</div>`;
+  const save = () => { try { localStorage.setItem("vhp-regions-draft", JSON.stringify(regionsJSON())); } catch (e) { /* no storage */ } };
+  el.querySelector("#ed-sel").onchange = e => { state.editSel = e.target.value; enterRegion(state.editSel); };
+  if (g) {
+    el.querySelector("#ed-name").oninput = e => { g.name = e.target.value; save(); buildRegionMenu(); };
+    el.querySelector("#ed-group").oninput = e => { g.group = e.target.value || undefined; save(); buildRegionMenu(); };
+  }
+  el.querySelector("#ed-new").onclick = () => {
+    const v = state.views[1], r = rects[1] || rects.find(Boolean), p = planeOrigin(v);
+    const hw = r.w / 2 * v.mmpp, hh = r.h / 2 * v.mmpp, b = { min: [1e9, 1e9, 1e9], max: [-1e9, -1e9, -1e9] };
+    for (const sa of [-1, 1]) for (const sb of [-1, 1]) {
+      const q = V.add(p, V.add(V.mul(v.u, sa * hw), V.mul(v.v, sb * hh)));
+      for (let k = 0; k < 3; k++) { b.min[k] = Math.min(b.min[k], q[k]); b.max[k] = Math.max(b.max[k], q[k]); }
+    }
+    const E = extentMM(); b.min[1] = 0; b.max[1] = E[1];
+    let n = 1; while (state.regions.some(x => x.id === "region-" + n)) n++;
+    state.regions.push({ id: "region-" + n, name: "New region " + n, box: clampBox(b) });
+    state.editSel = "region-" + n; save(); buildRegionMenu(); enterRegion(state.editSel);
+  };
+  el.querySelector("#ed-del").onclick = () => {
+    if (!g) return;
+    state.regions = state.regions.filter(r => r.id !== g.id); state.editSel = state.regions[0]?.id || null;
+    save(); buildRegionMenu(); enterRegion("");
+  };
+  el.querySelector("#ed-reset").onclick = () => {
+    state.regions = DEFAULT_REGIONS.map(r => ({ ...r, box: clampBox({ min: r.box.min.slice(), max: r.box.max.slice() }) }));
+    try { localStorage.removeItem("vhp-regions-draft"); } catch (e) { /* no storage */ }
+    state.editSel = state.regions[0].id; buildRegionMenu(); enterRegion(state.editSel);
+  };
+  el.querySelector("#ed-copy").onclick = async () => {
+    const text = JSON.stringify(regionsJSON(), null, 1), msg = el.querySelector("#ed-msg");
+    try { await navigator.clipboard.writeText(text); msg.textContent = "Copied all regions"; return; } catch (e) { /* fall back */ }
+    const ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    ta.remove();
+    msg.textContent = ok ? "Copied all regions" : "Copy blocked: use Download";
+  };
+  el.querySelector("#ed-dl").onclick = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(regionsJSON(), null, 1)], { type: "application/json" }));
+    a.download = "regions.json"; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    el.querySelector("#ed-msg").textContent = "Saved regions.json (all regions)";
+  };
+}
+function regionsJSON() {
+  const r1 = x => Math.round(x * 10) / 10;
+  return state.regions.map(r => ({ id: r.id, ...(r.group ? { group: r.group } : {}), name: r.name,
+    box: { min: r.box.min.map(r1), max: r.box.max.map(r1) } }));
+}
+function editEdgeAt(vi, x, y) {
+  if (!state.edit) return null;
+  const g = state.regions.find(r => r.id === state.editSel); if (!g) return null;
+  const br = boxRect(state.views[vi], rects[vi], g.box); if (!br) return null;
+  const tol = 7, inY = y > br.y - tol && y < br.y + br.h + tol, inX = x > br.x - tol && x < br.x + br.w + tol;
+  if (inY && Math.abs(x - br.x) < tol) return br.left;
+  if (inY && Math.abs(x - (br.x + br.w)) < tol) return br.right;
+  if (inX && Math.abs(y - br.y) < tol) return br.top;
+  if (inX && Math.abs(y - (br.y + br.h)) < tol) return br.bottom;
+  return null;
+}
+
+// ============================================================================ layout
+let rects = [], dpr = 1;
+function layout() {
+  dpr = Math.min(window.devicePixelRatio || 1, TOUCH ? 2 : 4);
+  const W = stage.clientWidth, H = stage.clientHeight, g = 3;
+  for (const c of [glc, ovc]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  if (state.maxed >= 0) {
+    rects = [0, 1, 2].map(i => i === state.maxed ? { x: 0, y: 0, w: W, h: H } : null);
+  } else if (state.layout === "row" && H > W * 1.1) {   // portrait phone/tablet: one view per row
+    const h = (H - 2 * g) / 3;
+    rects = [0, 1, 2].map(i => ({ x: 0, y: i * (h + g), w: W, h }));
+  } else if (state.layout === "row") {
+    const w = (W - 2 * g) / 3;
+    rects = [0, 1, 2].map(i => ({ x: i * (w + g), y: 0, w, h: H }));
+  } else {
+    const w1 = Math.round(W * 0.62), w2 = W - w1 - g, h2 = (H - g) / 2;
+    rects = [{ x: 0, y: 0, w: w1, h: H }, { x: w1 + g, y: 0, w: w2, h: h2 }, { x: w1 + g, y: h2 + g, w: w2, h: h2 }];
+  }
+  state.views.forEach((v, i) => { if (rects[i] && !v.fitted) fitView(v, rects[i]); });
+  state.dirty = true;
+}
+
+// ============================================================================ geometry
+function planeOrigin(v) { return V.sub(v.f, V.mul(v.n, V.dot(V.sub(v.f, state.c), v.n))); }
+function chooseLevel(v) {
+  const target = v.mmpp / (state.quality === 2 ? dpr : state.quality);
+  let best = 0;
+  for (const L of state.levels) if (L.maxSp <= target * 1.0001) best = L.i;
+  return best;
+}
+// polygon of plane (point c, normal n) ∩ box [lo,hi], in (a,b) plane coords about p
+function boxPoly(lo, hi, c, n, p, u, v) {
+  const C = []; const d = [];
+  for (let i = 0; i < 8; i++) {
+    const q = [i & 1 ? hi[0] : lo[0], i & 2 ? hi[1] : lo[1], i & 4 ? hi[2] : lo[2]];
+    C.push(q); d.push(V.dot(n, V.sub(q, c)));
+  }
+  const pts = [];
+  for (let i = 0; i < 8; i++) for (let b = 0; b < 3; b++) {
+    const j = i | (1 << b); if (j === i) continue;
+    const di = d[i], dj = d[j];
+    if ((di <= 0 && dj >= 0) || (di >= 0 && dj <= 0)) {
+      if (di === dj) continue;
+      const t = di / (di - dj), q = V.add(C[i], V.mul(V.sub(C[j], C[i]), t)), w = V.sub(q, p);
+      pts.push([V.dot(w, u), V.dot(w, v)]);
+    }
+  }
+  if (pts.length < 3) return null;
+  let ca = 0, cb = 0; for (const q of pts) { ca += q[0]; cb += q[1]; } ca /= pts.length; cb /= pts.length;
+  pts.sort((x, y) => Math.atan2(x[1] - cb, x[0] - ca) - Math.atan2(y[1] - cb, y[0] - ca));
+  const tri = [];
+  for (let k = 1; k < pts.length - 1; k++) tri.push(pts[0][0], pts[0][1], pts[k][0], pts[k][1], pts[k + 1][0], pts[k + 1][1]);
+  return tri;
+}
+// bricks of level L hit by the visible part of view v
+function visibleBricks(v, r, L, p) {
+  const hw = r.w / 2 * v.mmpp, hh = r.h / 2 * v.mmpp;
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (const sa of [-1, 1]) for (const sb of [-1, 1]) {
+    const q = V.add(p, V.add(V.mul(v.u, sa * hw), V.mul(v.v, sb * hh)));
+    for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], q[k]); hi[k] = Math.max(hi[k], q[k]); }
+  }
+  const i0 = [], i1 = [];
+  for (let k = 0; k < 3; k++) {
+    i0[k] = Math.max(0, Math.floor(lo[k] / L.bw[k]));
+    i1[k] = Math.min(L.nb[k] - 1, Math.floor(hi[k] / L.bw[k]));
+    if (i1[k] < i0[k]) return [];
+  }
+  const out = [], c = state.c, n = v.n;
+  const hr = [L.bw[0] / 2, L.bw[1] / 2, L.bw[2] / 2];
+  const rad = Math.abs(n[0]) * hr[0] + Math.abs(n[1]) * hr[1] + Math.abs(n[2]) * hr[2];
+  for (let bz = i0[2]; bz <= i1[2]; bz++) for (let by = i0[1]; by <= i1[1]; by++) for (let bx = i0[0]; bx <= i1[0]; bx++) {
+    if (L.empty[(bz * L.nb[1] + by) * L.nb[0] + bx]) continue;
+    const blo = [bx * L.bw[0], by * L.bw[1], bz * L.bw[2]];
+    const ctr = [blo[0] + hr[0], blo[1] + hr[1], blo[2] + hr[2]];
+    if (Math.abs(V.dot(n, V.sub(ctr, c))) > rad) continue;
+    const tri = boxPoly(blo, V.add(blo, L.bw), c, n, p, v.u, v.v);
+    if (!tri) continue;
+    const w = V.sub(ctr, p);
+    out.push({ key: `${L.i}/${bz}_${by}_${bx}`, li: L.i, bz, by, bx, origin: blo, tri, dist: Math.hypot(V.dot(w, v.u), V.dot(w, v.v)) });
+  }
+  return out;
+}
+
+// ============================================================================ textures
+function brickBytes() { return state.S ** 3 * 4; }
+function setFilter(tex) {
+  const f = state.interp ? gl.LINEAR : gl.NEAREST;
+  gl.bindTexture(gl.TEXTURE_3D, tex);
+  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, f);
+  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, f);
+}
+function addTexture(key, data) {
+  const S = state.S, tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_3D, tex);
+  gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGB8, S, S, S, 0, gl.RGB, gl.UNSIGNED_BYTE, data);
+  for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, p, gl.CLAMP_TO_EDGE);
+  setFilter(tex);
+  const e = { tex, bytes: brickBytes(), used: state.frame };
+  cache.set(key, e); cacheBytes += e.bytes; loadedCount++;
+}
+function evictFor(bytes) {
+  if (cacheBytes + bytes <= MEM_BUDGET) return true;
+  const old = [...cache.entries()].filter(([, e]) => e.used < state.frame - 1).sort((a, b) => a[1].used - b[1].used);
+  for (const [k, e] of old) {
+    if (cacheBytes + bytes <= MEM_BUDGET) break;
+    gl.deleteTexture(e.tex); cache.delete(k); cacheBytes -= e.bytes;
+  }
+  return cacheBytes + bytes <= MEM_BUDGET;
+}
+function pump() {
+  memFull = false;
+  for (const w of wanted) {
+    if (inflight.size >= MAX_INFLIGHT) break;
+    if (cache.has(w.key) || inflight.has(w.key) || failed.has(w.key)) continue;
+    if (!evictFor(brickBytes() * (inflight.size + 1))) { memFull = true; break; }
+    inflight.set(w.key, true);
+    const url = `${state.base}L${w.li}/${w.bz}_${w.by}_${w.bx}.${state.ext}`;
+    decode({ url, S: state.S, cols: state.cols }, m => {
+      inflight.delete(w.key);
+      if (m.error) { failed.add(w.key); console.warn(w.key, m.error); }
+      else addTexture(w.key, m.data);
+      state.dirty = true;
+      pump();
+    });
+  }
+}
+
+// ============================================================================ render
+const buf = { data: new Float32Array(1 << 16) };
+function render() {
+  state.frame++;
+  const S = state.S;
+  gl.viewport(0, 0, glc.width, glc.height);
+  gl.disable(gl.SCISSOR_TEST);
+  gl.clearColor(0.043, 0.047, 0.055, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.useProgram(prog); gl.bindVertexArray(vao);
+  gl.uniform1f(loc.u_S, S); gl.uniform1i(loc.u_tex, 0); gl.activeTexture(gl.TEXTURE0);
+  gl.uniform1f(loc.u_bright, state.bright); gl.uniform1f(loc.u_contrast, state.contrast);
+  gl.uniform1f(loc.u_gamma, state.gamma); gl.uniform1f(loc.u_sat, state.sat); gl.uniform1i(loc.u_mode, state.mode);
+  const rb = state.region && state.dimOutside ? state.region.box : null;
+  gl.uniform1f(loc.u_dim, rb ? 0.28 : 1); gl.uniform3fv(loc.u_bmin, rb ? rb.min : [-1e9, -1e9, -1e9]); gl.uniform3fv(loc.u_bmax, rb ? rb.max : [1e9, 1e9, 1e9]);
+  const want = new Map();
+  state.views.forEach((v, vi) => {
+    const r = rects[vi]; if (!r) { v.level = null; return; }
+    const x = Math.round(r.x * dpr), y = Math.round(glc.height - (r.y + r.h) * dpr), w = Math.round(r.w * dpr), h = Math.round(r.h * dpr);
+    gl.viewport(x, y, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(x, y, w, h);
+    gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    const p = planeOrigin(v);
+    gl.uniform2f(loc.u_toNdc, 2 / (r.w * v.mmpp), 2 / (r.h * v.mmpp));
+    gl.uniform3fv(loc.u_p, p); gl.uniform3fv(loc.u_u, v.u); gl.uniform3fv(loc.u_v, v.v);
+    const target = chooseLevel(v); v.level = target;
+    // gather draw lists: coarsest first, finer on top
+    const draws = []; let nfloats = 0;
+    for (let li = state.levels.length - 1; li >= target; li--) {
+      const L = state.levels[li];
+      const list = visibleBricks(v, r, L, p);
+      for (const b of list) {
+        const e = cache.get(b.key);
+        if (e) { e.used = state.frame; draws.push({ b, e, L }); nfloats += b.tri.length; }
+        else if (li <= target + 1 && !want.has(b.key)) want.set(b.key, { ...b, pr: b.dist + (li - target === 1 ? -1e6 : 0) });
+      }
+    }
+    if (buf.data.length < nfloats) buf.data = new Float32Array(nfloats * 2);
+    let off = 0;
+    for (const d of draws) { buf.data.set(d.b.tri, off); d.off = off / 2; d.n = d.b.tri.length / 2; off += d.b.tri.length; }
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    gl.bufferData(gl.ARRAY_BUFFER, buf.data.subarray(0, off), gl.STREAM_DRAW);
+    for (const d of draws) {
+      gl.bindTexture(gl.TEXTURE_3D, d.e.tex);
+      gl.uniform3fv(loc.u_origin, d.b.origin); gl.uniform3fv(loc.u_spacing, d.L.sp);
+      gl.drawArrays(gl.TRIANGLES, d.off, d.n);
+    }
+  });
+  // keep prefetched coarse bricks alive and queue what is missing
+  const pre = wanted.filter(w => w.pr < -1e8);
+  wanted = pre.concat([...want.values()].sort((a, b) => a.pr - b.pr));
+  for (const w of pre) { const e = cache.get(w.key); if (e) e.used = state.frame; }
+  pump();
+  drawOverlay();
+  drawStatus();
+}
+
+// ============================================================================ overlay (crosshairs, labels, scale bar)
+function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function toScreen(v, r, w) {
+  const p = planeOrigin(v), d = V.sub(w, p);
+  return [r.x + r.w / 2 + V.dot(d, v.u) / v.mmpp, r.y + r.h / 2 + V.dot(d, v.v) / v.mmpp];
+}
+function niceLen(mm) { const s = [1, 2, 5, 10, 20, 50, 100, 200, 500]; for (const x of s) if (x >= mm) return x; return 1000; }
+let rotHandles = [], rotHover = null;
+function rotHandleAt(x, y) {
+  let best = null, bd = TOUCH ? 22 : 10;
+  for (const h of rotHandles) { const d = Math.hypot(x - h.x, y - h.y); if (d < bd) { bd = d; best = h; } }
+  return best;
+}
+function drawOverlay() {
+  regionHits = []; rotHandles = [];
+  ov.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ov.clearRect(0, 0, ovc.width, ovc.height);
+  state.views.forEach((v, vi) => {
+    const r = rects[vi]; if (!r) return;
+    ov.save(); ov.beginPath(); ov.rect(r.x, r.y, r.w, r.h); ov.clip();
+    const col = cssVar(v.color);
+    if (state.lines) {
+      const [cx, cy] = toScreen(v, r, state.c);
+      state.views.forEach((o, oi) => {
+        if (oi === vi) return;
+        const d = V.cross(v.n, o.n);
+        let dx = V.dot(d, v.u), dy = V.dot(d, v.v); const l = Math.hypot(dx, dy); if (l < 1e-6) return;
+        dx /= l; dy /= l; const L = 4000, gap = 14;
+        ov.strokeStyle = cssVar(o.color); ov.globalAlpha = 0.85; ov.lineWidth = 1;
+        ov.beginPath();
+        ov.moveTo(cx - dx * L, cy - dy * L); ov.lineTo(cx - dx * gap, cy - dy * gap);
+        ov.moveTo(cx + dx * gap, cy + dy * gap); ov.lineTo(cx + dx * L, cy + dy * L);
+        ov.stroke();
+        // rotation handles near both ends of the line (kept inside the panel)
+        ov.globalAlpha = 1;
+        const R = Math.min(r.w, r.h) * 0.4;
+        for (const sgn of [-1, 1]) {
+          let hx = cx + sgn * dx * R, hy = cy + sgn * dy * R;
+          hx = Math.min(r.x + r.w - 12, Math.max(r.x + 12, hx)); hy = Math.min(r.y + r.h - 12, Math.max(r.y + 12, hy));
+          const hot = rotHover && rotHover.vi === vi && rotHover.oi === oi && rotHover.sgn === sgn;
+          const active = drag && drag.tool === "rotdot" && drag.vi === vi && drag.oi === oi;
+          ov.beginPath(); ov.arc(hx, hy, hot || active ? 7 : 5, 0, Math.PI * 2);
+          ov.fillStyle = cssVar(o.color); ov.fill();
+          ov.lineWidth = 1.5; ov.strokeStyle = "rgba(0,0,0,.75)"; ov.stroke();
+          rotHandles.push({ vi, oi, sgn, x: hx, y: hy });
+        }
+      });
+      ov.globalAlpha = 1;
+    }
+    if (state.lines || state.edit) drawRegionBoxes(v, vi, r);
+    ov.shadowColor = "rgba(0,0,0,.9)"; ov.shadowBlur = 3; ov.shadowOffsetY = 0.5;
+    // orientation letters
+    ov.fillStyle = "#e8e0c8"; ov.font = "600 13px ui-sans-serif, system-ui, sans-serif"; ov.textAlign = "center"; ov.textBaseline = "middle";
+    ov.fillText(patientLabel(V.mul(v.v, -1)), r.x + r.w / 2, r.y + 14);
+    ov.fillText(patientLabel(v.v), r.x + r.w / 2, r.y + r.h - 14);
+    ov.fillText(patientLabel(V.mul(v.u, -1)), r.x + 14, r.y + r.h / 2);
+    ov.fillText(patientLabel(v.u), r.x + r.w - 14, r.y + r.h / 2);
+    // title + info
+    ov.textAlign = "left"; ov.textBaseline = "top";
+    ov.fillStyle = col; ov.fillRect(r.x + 10, r.y + 12, 3, 13);
+    ov.fillStyle = "#e6e8ec"; ov.font = "600 12.5px ui-sans-serif, system-ui, sans-serif";
+    ov.fillText(v.name + (isOblique(v) ? " (oblique)" : "") + (state.region ? "  ·  " + state.region.name : ""), r.x + 18, r.y + 11);
+    ov.font = "11px ui-monospace, Menlo, Consolas, monospace"; ov.fillStyle = "#9aa1ad";
+    const L0 = state.levels[0], ak = v.n.map(Math.abs), k = ak.indexOf(Math.max(...ak));
+    const sl = isOblique(v) ? "oblique" : `slice ${Math.floor(state.c[k] / L0.sp[k]) + 1}/${L0.size[k]}`;
+    const L = state.levels[v.level ?? 0];
+    ov.fillText(`${sl} · L${v.level ?? 0} ${L ? L.maxSp.toFixed(2) : ""} mm vox · ${(v.mmpp * 1000).toFixed(0)} µm/px`, r.x + 18, r.y + 28);
+    if (!isOblique(v) && k === 2) {
+      const zi = Math.floor(state.c[2] / L0.sp[2]);
+      const note = state.missSet.has(zi) ? (state.interpSet.has(zi) ? "Interpolated: image file missing on the NLM server" : "Image file missing on the NLM server")
+        : state.gapSet.has(zi) ? "Slab gap: no photograph exists for this slice"
+        : state.destSet.has(zi) ? "Slab end: tissue destroyed in the photograph (not shown)"
+        : state.clipSet.has(zi) ? "Damaged / frosted slice: shown as photographed, outline from neighbours"
+        : state.interpSet.has(zi) ? "Interpolated slice (blended from neighbours)"
+        : state.provSet.has(zi) ? "Original slice lost: NLM replaced it with an average of its neighbours" : "";
+      if (note) { ov.font = "600 11.5px ui-sans-serif, system-ui, sans-serif"; ov.fillStyle = "#e8b04a"; ov.fillText(note, r.x + 18, r.y + 44); }
+    }
+    // scale bar
+    const mm = niceLen(v.mmpp * 90), px = mm / v.mmpp;
+    const bx = r.x + r.w - 22 - px, by = r.y + r.h - 26;
+    ov.fillStyle = "#e6e8ec"; ov.fillRect(bx, by, px, 2); ov.fillRect(bx, by - 4, 1.5, 6); ov.fillRect(bx + px - 1.5, by - 4, 1.5, 6);
+    ov.textAlign = "center"; ov.textBaseline = "bottom"; ov.fillText(mm >= 10 ? `${mm / 10} cm` : `${mm} mm`, bx + px / 2, by - 4);
+    // border
+    ov.strokeStyle = vi === hoverView ? col : "#22262d"; ov.lineWidth = vi === hoverView ? 1.5 : 1;
+    ov.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
+    ov.restore();
+  });
+}
+function isOblique(v) { return Math.max(...v.n.map(Math.abs)) < 0.9999; }
+function drawStatus() {
+  const L0 = state.levels[0]; if (!L0) return;
+  const c = state.c, idx = c.map((x, k) => Math.floor(x / L0.sp[k]));
+  const el = document.getElementById("status");
+  el.innerHTML = `<span>Crosshair <b>${c.map(x => x.toFixed(1)).join(", ")}</b> mm · voxel <b>${idx.join(", ")}</b></span>` +
+    `<span>Loaded <b>${loadedCount}</b> · loading <b>${inflight.size}</b> · queued <b>${wanted.filter(w => !cache.has(w.key) && !inflight.has(w.key) && !failed.has(w.key)).length}</b></span>` +
+    `<span>GPU cache <b>${(cacheBytes / 1048576).toFixed(0)}</b>/${(MEM_BUDGET / 1048576).toFixed(0)} MB${memFull ? ' <b style="color:var(--accent)">full: try Balanced/Fast or ?mem=</b>' : ""}</span>` +
+    `<span>Volume <b>${L0.size.join("×")}</b> @ ${L0.sp.map(s => s.toFixed(3)).join("/")} mm</span>`;
+}
+
+// ============================================================================ interaction
+let hoverView = -1, drag = null;
+const pointers = new Map();
+function viewAt(x, y) { return rects.findIndex(r => r && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h); }
+function localXY(e) { const b = stage.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }
+function worldAt(vi, x, y) {
+  const v = state.views[vi], r = rects[vi], p = planeOrigin(v);
+  return V.add(p, V.add(V.mul(v.u, (x - r.x - r.w / 2) * v.mmpp), V.mul(v.v, (y - r.y - r.h / 2) * v.mmpp)));
+}
+function clampC() {
+  const E = extentMM(), b = state.region && !state.edit ? state.region.box : { min: [0, 0, 0], max: E };
+  state.c = state.c.map((x, k) => Math.min(b.max[k], Math.max(b.min[k], x)));
+}
+function scrollSlices(vi, n) {
+  const step = Math.min(...state.levels[0].sp);
+  state.c = V.add(state.c, V.mul(state.views[vi].n, n * step)); clampC(); state.dirty = true;
+}
+function zoomAt(vi, x, y, factor) {
+  const v = state.views[vi], q = worldAt(vi, x, y), p = planeOrigin(v);
+  const nm = Math.min(50, Math.max(0.005, v.mmpp * factor)), k = nm / v.mmpp;
+  const r = rects[vi];
+  const cen = V.add(q, V.mul(V.sub(p, q), k));
+  v.f = V.add(cen, V.mul(v.n, V.dot(V.sub(v.f, cen), v.n)));
+  v.mmpp = nm; state.dirty = true;
+}
+function rotateOne(vi, oi, th) {
+  const ax = state.views[vi].n, c = state.c, o = state.views[oi];
+  o.u = V.norm(V.rot(o.u, ax, th)); o.v = V.norm(V.rot(o.v, ax, th)); o.n = V.cross(o.u, o.v);
+  o.f = V.add(c, V.rot(V.sub(o.f, c), ax, th));
+  state.dirty = true;
+}
+function rotateOthers(vi, th) {
+  const ax = state.views[vi].n, c = state.c;
+  state.views.forEach((o, oi) => {
+    if (oi === vi) return;
+    o.u = V.norm(V.rot(o.u, ax, th)); o.v = V.norm(V.rot(o.v, ax, th)); o.n = V.cross(o.u, o.v);
+    o.f = V.add(c, V.rot(V.sub(o.f, c), ax, th));
+  });
+  state.dirty = true;
+}
+stage.addEventListener("contextmenu", e => { if (!onPanel(e)) e.preventDefault(); });
+const onPanel = e => !!(e.target && e.target.closest && e.target.closest("#editor, #help, #msg, #notice"));
+stage.addEventListener("pointerdown", e => {
+  if (onPanel(e)) return;
+  const [x, y] = localXY(e), vi = viewAt(x, y); if (vi < 0) return;
+  if (e.button === 0) {
+    const hit = regionHits.find(h => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
+    if (hit) { enterRegion(hit.id); return; }
+    const rh = state.lines ? rotHandleAt(x, y) : null;
+    if (rh) {
+      stage.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x, y, vi });
+      const [cx, cy] = toScreen(state.views[rh.vi], rects[rh.vi], state.c);
+      drag = { tool: "rotdot", vi: rh.vi, oi: rh.oi, single: e.shiftKey, ang: Math.atan2(y - cy, x - cx), x, y };
+      state.dirty = true; return;
+    }
+    const edge = editEdgeAt(vi, x, y);
+    if (edge) { stage.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x, y, vi }); drag = { tool: "edge", vi, edge, x, y }; return; }
+  }
+  stage.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x, y, vi });
+  if (pointers.size === 2) { drag = { kind: "pinch", vi }; return; }
+  let tool = state.tool;
+  if (e.button === 1 || (e.button === 0 && e.shiftKey)) tool = "pan";
+  else if (e.button === 2) tool = "zoom";
+  else if (e.button === 0 && e.altKey) tool = "rotate";
+  else if (e.button === 0 && (e.ctrlKey || e.metaKey)) tool = "adjust";
+  const v = state.views[vi];
+  const [cx, cy] = toScreen(v, rects[vi], state.c);
+  drag = { tool, vi, x, y, ang: Math.atan2(y - cy, x - cx), b0: state.bright, c0: state.contrast };
+  if (tool === "cross") { state.c = worldAt(vi, x, y); clampC(); state.dirty = true; }
+});
+stage.addEventListener("pointermove", e => {
+  const [x, y] = localXY(e);
+  const hv = viewAt(x, y); if (hv !== hoverView) { hoverView = hv; state.dirty = true; }
+  const rh = regionHits.find(h => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
+  const rid = rh ? rh.id : null; if (rid !== regionHover) { regionHover = rid; state.dirty = true; }
+  const rot = !drag && state.lines ? rotHandleAt(x, y) : null;
+  const rk = rot ? rot.vi + ":" + rot.oi + ":" + rot.sgn : null, pk = rotHover ? rotHover.vi + ":" + rotHover.oi + ":" + rotHover.sgn : null;
+  if (rk !== pk) { rotHover = rot; state.dirty = true; }
+  stage.style.cursor = rid ? "pointer" : rot ? "grab" : (drag && drag.tool === "rotdot") ? "grabbing"
+    : (!drag && hv >= 0 && editEdgeAt(hv, x, y)) ? "move" : "";
+  const pt = pointers.get(e.pointerId);
+  if (drag && drag.kind === "pinch" && pt) {
+    const others = [...pointers.entries()].filter(([id]) => id !== e.pointerId).map(([, q]) => q);
+    if (others.length) {
+      const o = others[0], d0 = Math.hypot(pt.x - o.x, pt.y - o.y), d1 = Math.hypot(x - o.x, y - o.y);
+      if (d0 > 0 && d1 > 0) zoomAt(drag.vi, (x + o.x) / 2, (y + o.y) / 2, d0 / d1);
+      const v = state.views[drag.vi];
+      v.f = V.sub(v.f, V.add(V.mul(v.u, (x - pt.x) / 2 * v.mmpp), V.mul(v.v, (y - pt.y) / 2 * v.mmpp)));
+    }
+    pt.x = x; pt.y = y; state.dirty = true; return;
+  }
+  if (pt) { pt.x = x; pt.y = y; }
+  if (!drag || drag.kind === "pinch") return;
+  const v = state.views[drag.vi], dx = x - drag.x, dy = y - drag.y;
+  switch (drag.tool) {
+    case "rotdot": {
+      const [cx, cy] = toScreen(state.views[drag.vi], rects[drag.vi], state.c), a = Math.atan2(y - cy, x - cx);
+      let d = a - drag.ang; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
+      if (drag.single || e.shiftKey) rotateOne(drag.vi, drag.oi, d); else rotateOthers(drag.vi, d);
+      drag.ang = a; break;
+    }
+    case "edge": {
+      const g = state.regions.find(r => r.id === state.editSel), [which, k] = drag.edge;
+      if (g) { g.box[which][k] = worldAt(drag.vi, x, y)[k]; clampBox(g.box); if (state.region === g) state.region = g;
+        try { localStorage.setItem("vhp-regions-draft", JSON.stringify(regionsJSON())); } catch (err) { /* no storage */ } }
+      break;
+    }
+    case "cross": state.c = worldAt(drag.vi, x, y); clampC(); break;
+    case "scroll": {
+      drag.acc = (drag.acc || 0) + dy;
+      const step = 6;
+      while (Math.abs(drag.acc) >= step) { scrollSlices(drag.vi, Math.sign(drag.acc)); drag.acc -= Math.sign(drag.acc) * step; }
+      break;
+    }
+    case "pan": v.f = V.sub(v.f, V.add(V.mul(v.u, dx * v.mmpp), V.mul(v.v, dy * v.mmpp))); break;
+    case "zoom": { const r = rects[drag.vi]; zoomAt(drag.vi, r.x + r.w / 2, r.y + r.h / 2, Math.exp(dy * 0.008)); break; }
+    case "rotate": {
+      const [cx, cy] = toScreen(v, rects[drag.vi], state.c), a = Math.atan2(y - cy, x - cx);
+      let d = a - drag.ang; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
+      rotateOthers(drag.vi, d); drag.ang = a; break;
+    }
+    case "adjust":
+      state.contrast = Math.min(3, Math.max(0.3, drag.c0 * Math.exp((x - (drag.x0 ?? drag.x)) * 0.004)));
+      state.bright = Math.min(0.5, Math.max(-0.5, drag.b0 - (y - (drag.y0 ?? drag.y)) * 0.002));
+      syncSliders(); break;
+  }
+  if (drag.tool !== "adjust") { drag.x = x; drag.y = y; } else { drag.x0 ??= drag.x; drag.y0 ??= drag.y; }
+  state.dirty = true;
+});
+let lastTap = { t: 0, x: 0, y: 0 };
+const endPtr = e => {
+  if (e.type === "pointerup" && e.pointerType === "touch" && pointers.size === 1 && !onPanel(e)) {
+    const [x, y] = localXY(e), now = performance.now();
+    if (now - lastTap.t < 300 && Math.hypot(x - lastTap.x, y - lastTap.y) < 30) {
+      const vi = viewAt(x, y); if (vi >= 0) toggleMax(vi); lastTap.t = 0;
+    } else lastTap = { t: now, x, y };
+  }
+  if (drag?.tool === "edge") renderEditor();
+  if (drag?.tool === "rotdot") state.dirty = true;
+  pointers.delete(e.pointerId); if (pointers.size === 0) drag = null; else if (drag?.kind === "pinch") drag = null;
+};
+stage.addEventListener("pointerup", endPtr);
+stage.addEventListener("pointercancel", endPtr);
+stage.addEventListener("pointerleave", () => { hoverView = -1; state.dirty = true; });
+stage.addEventListener("wheel", e => {
+  if (onPanel(e)) return;
+  e.preventDefault();
+  const [x, y] = localXY(e), vi = viewAt(x, y); if (vi < 0) return;
+  if (e.ctrlKey || e.metaKey) zoomAt(vi, x, y, Math.exp(e.deltaY * 0.0025));
+  else {
+    const unit = e.deltaMode === 1 ? 1 : (Math.abs(e.deltaY) >= 50 ? Math.sign(e.deltaY) : e.deltaY / 50);
+    scrollSlices(vi, (e.shiftKey ? 10 : 1) * (e.deltaMode === 1 ? Math.sign(e.deltaY) : unit));
+  }
+}, { passive: false });
+stage.addEventListener("dblclick", e => {
+  if (onPanel(e)) return;
+  const [x, y] = localXY(e), vi = viewAt(x, y); if (vi < 0) return;
+  toggleMax(vi);
+});
+function toggleMax(vi) {
+  state.maxed = state.maxed === vi ? -1 : vi;
+  layout(); state.views.forEach((v, i) => { if (rects[i]) fitView(v, rects[i]); });
+}
+window.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+  const vi = hoverView >= 0 ? hoverView : 0, k = e.key;
+  if (k === "ArrowUp" || k === "PageUp") scrollSlices(vi, k === "PageUp" ? -10 : -1);
+  else if (k === "ArrowDown" || k === "PageDown") scrollSlices(vi, k === "PageDown" ? 10 : 1);
+  else if (k === "r" || k === "R") doReset();
+  else if (k === "Escape" && state.region) enterRegion("");
+  else if (k === "x" || k === "X") toggle("xhair");
+  else if (k === "i" || k === "I") toggle("interp");
+  else if ("123".includes(k)) toggleMax(+k - 1);
+  else if (k === "?") document.getElementById("help").style.display = document.getElementById("help").style.display === "block" ? "none" : "block";
+  else if ({ c: 1, p: 1, z: 1, o: 1, b: 1 }[k]) setTool({ c: "cross", p: "pan", z: "zoom", o: "rotate", b: "adjust" }[k]);
+  else return;
+  e.preventDefault();
+});
+
+// ============================================================================ toolbar
+function setTool(t) { state.tool = t; document.querySelectorAll("#tools button").forEach(b => b.classList.toggle("on", b.dataset.tool === t)); }
+document.querySelectorAll("#tools button").forEach(b => b.onclick = () => setTool(b.dataset.tool));
+document.querySelectorAll("#layouts button").forEach(b => b.onclick = () => {
+  state.layout = b.dataset.layout; state.maxed = -1;
+  document.querySelectorAll("#layouts button").forEach(x => x.classList.toggle("on", x === b));
+  layout(); state.views.forEach((v, i) => { if (rects[i]) fitView(v, rects[i]); });
+});
+const sliders = { bright: "s-bright", contrast: "s-contrast", gamma: "s-gamma", sat: "s-sat" };
+for (const [k, id] of Object.entries(sliders)) document.getElementById(id).oninput = e => { state[k] = +e.target.value; state.dirty = true; };
+function syncSliders() { for (const [k, id] of Object.entries(sliders)) document.getElementById(id).value = state[k]; }
+document.getElementById("mode").onchange = e => { state.mode = +e.target.value; state.dirty = true; };
+document.getElementById("quality").onchange = e => { state.quality = +e.target.value; state.dirty = true; };
+function toggle(id) {
+  const b = document.getElementById(id); b.classList.toggle("on");
+  if (id === "interp") { state.interp = b.classList.contains("on"); for (const e of cache.values()) setFilter(e.tex); }
+  if (id === "xhair") state.lines = b.classList.contains("on");
+  if (id === "dimbtn") state.dimOutside = b.classList.contains("on");
+  state.dirty = true;
+}
+document.getElementById("interp").onclick = () => toggle("interp");
+document.getElementById("xhair").onclick = () => toggle("xhair");
+function doReset() {
+  Object.assign(state, { bright: 0, contrast: 1, gamma: 1, sat: 1 }); syncSliders();
+  enterRegion(state.region ? state.region.id : "");
+}
+document.getElementById("region").onchange = e => enterRegion(e.target.value);
+document.getElementById("dimbtn").onclick = () => toggle("dimbtn");
+document.getElementById("reset").onclick = doReset;
+document.getElementById("helpbtn").onclick = () => { const h = document.getElementById("help"); h.style.display = h.style.display === "block" ? "none" : "block"; };
+new ResizeObserver(() => { layout(); }).observe(stage);
+
+// ============================================================================ main loop
+function loop() { if (state.dirty && state.levels.length) { state.dirty = false; render(); } requestAnimationFrame(loop); }
+function showMsg(html) { document.getElementById("msgtext").innerHTML = html; document.getElementById("msg").style.display = "flex"; }
+document.getElementById("urlgo").onclick = () => {
+  const u = document.getElementById("urlin").value.trim(); if (!u) return;
+  const q = new URLSearchParams(location.search); q.set("data", u); location.search = q.toString();
+};
+async function loadDatasets(currentBase) {
+  let list = null;
+  try { const r = await fetch("datasets.json", { cache: "no-cache" }); if (r.ok) list = await r.json(); } catch (e) { /* optional */ }
+  if (Array.isArray(list)) state.datasets = list;
+  if (!Array.isArray(list) || list.length < 2) return;
+  const sel = document.getElementById("dataset");
+  const norm = u => { const h = new URL(u, location.href).href; return h.endsWith("/") ? h : h + "/"; };
+  for (const d of list) {
+    const o = document.createElement("option"); o.value = d.data; o.textContent = d.name;
+    if (norm(d.data) === norm(currentBase)) o.selected = true;
+    sel.appendChild(o);
+  }
+  document.getElementById("datasetbox").style.display = "";
+  sel.onchange = () => {
+    const q = new URLSearchParams(location.search); q.set("data", sel.value);
+    location.href = location.pathname + "?" + q.toString();   // drop #region: regions differ between datasets
+  };
+}
+(async function main() {
+  try { initGL(); } catch (e) { showMsg("This viewer needs WebGL2. " + e.message); return; }
+  initWorkers();
+  const base = params.get("data") || "./data/";
+  state.edit = params.get("edit") === "1";
+  loadDatasets(base);
+  try { await loadDataset(base); }
+  catch (e) { showMsg(`Couldn't load <code>${base}info.json</code> (${e.message}). Enter the URL of a folder made by <code>build.py</code>.`); return; }
+  layout();
+  await loadRegions();
+  if (state.edit) state.editSel = state.regions[0]?.id || null;
+  enterRegion(decodeURIComponent(location.hash.slice(1)), true);
+  if (state.edit) renderEditor();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
