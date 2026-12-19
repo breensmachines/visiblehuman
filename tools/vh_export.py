@@ -19,12 +19,14 @@ OUT = "export/female_headneck_L0"
 
 def get(rel):
     req = urllib.request.Request(urllib.parse.urljoin(BASE, rel), headers=UA)
-    for k in range(5):
+    import time
+    for k in range(12):
         try:
             with urllib.request.urlopen(req, timeout=120) as r:
                 return r.read()
         except Exception as e:
             err = e
+            time.sleep(min(60, 2 ** k) if getattr(e, 'code', 0) == 429 else 1)
     raise err
 
 
@@ -53,7 +55,7 @@ def fetch(j):
 
 
 done = 0
-with ThreadPoolExecutor(16) as ex:
+with ThreadPoolExecutor(6) as ex:
     for (bx, by, bz), img in ex.map(fetch, jobs):
         for z in range(B):
             gz = bz * B + z
