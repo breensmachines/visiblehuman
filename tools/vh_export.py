@@ -1,5 +1,5 @@
-"""Pull the Visible Human Female face & neck block out of the R2 brick store into export/,
-as plain axial JPEG slices plus a meta.json, for the build-a-neck playground.
+"""Pull a block of the Visible Human Female out of the R2 brick store into export/,
+as axial JPEG slices (anterior up) plus meta.json.
 
 Brick format (vhp-bricks-1, see index.html): L{level}/{bz}_{by}_{bx}.webp, each an atlas of
 (brick + 2*apron)^3 voxels, one z-slice per tile, atlasCols tiles per row.
@@ -11,15 +11,15 @@ from PIL import Image
 
 BASE = "https://pub-4d0a5e2b933a4e5a85afd2760c09c248.r2.dev/data/"
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"}
-# Face & neck region box from the viewer (mm from volume origin), trimmed to skull base .. ~T3
-BOX_MIN = np.array([245.8, 47.5, 150.0])
-BOX_MAX = np.array([433.1, 296.5, 354.5])
-WANT_SPACING = 0.6
+# Neck block at full resolution (level 0, 0.33 mm), voxel box [x0,x1) [y0,y1) [z0,z1), every ZSTEP-th slice
+LEVEL, ZSTEP = 0, 2
+V0 = np.array([804, 162, 534]); V1 = np.array([1264, 722, 954])
+OUT = "export/female_neck_L0"
 
 
 def get(rel):
     req = urllib.request.Request(urllib.parse.urljoin(BASE, rel), headers=UA)
-    for _ in range(4):
+    for k in range(5):
         try:
             with urllib.request.urlopen(req, timeout=120) as r:
                 return r.read()
@@ -29,61 +29,50 @@ def get(rel):
 
 
 info = json.loads(get("info.json"))
-os.makedirs("export/meta", exist_ok=True)
-json.dump(info, open("export/meta/data__info.json", "w"), indent=1)
-try:
-    open("export/meta/data__regions.json", "wb").write(get("regions.json"))
-except Exception:
-    pass
-
 B, A, cols = info["brick"], info["apron"], info["atlasCols"]
 S = B + 2 * A
-li = min(range(len(info["levels"])), key=lambda i: abs(info["levels"][i]["spacing"][0] - WANT_SPACING))
-L = info["levels"][li]
-sp = np.array(L["spacing"])
+L = info["levels"][LEVEL]
 nb = L["bricks"]
 bits = base64.b64decode(L["empty"])
 def empty(bx, by, bz):
     i = (bz * nb[1] + by) * nb[0] + bx
     return (bits[i >> 3] >> (i & 7)) & 1
 
-v0 = np.floor(BOX_MIN / sp).astype(int)
-v1 = np.minimum(np.ceil(BOX_MAX / sp).astype(int), np.array(L["size"]))
-b0, b1 = v0 // B, (v1 - 1) // B
-vol = np.zeros((v1[2] - v0[2], v1[1] - v0[1], v1[0] - v0[0], 3), np.uint8)  # z, y, x, rgb
+zs = list(range(V0[2], V1[2], ZSTEP))
+zi = {z: k for k, z in enumerate(zs)}
+vol = np.zeros((len(zs), V1[1] - V0[1], V1[0] - V0[0], 3), np.uint8)
+b0, b1 = V0 // B, (V1 - 1) // B
 jobs = [(bx, by, bz) for bz in range(b0[2], b1[2] + 1) for by in range(b0[1], b1[1] + 1)
         for bx in range(b0[0], b1[0] + 1) if not empty(bx, by, bz)]
-print("level", li, "spacing", sp, "voxels", v1 - v0, "bricks", len(jobs), flush=True)
+print("bricks", len(jobs), "slices", len(zs), "shape", vol.shape, flush=True)
 
 
 def fetch(j):
     bx, by, bz = j
-    img = np.asarray(Image.open(io.BytesIO(get(f"L{li}/{bz}_{by}_{bx}.{info['image']}"))).convert("RGB"))
-    return j, img
+    return j, np.asarray(Image.open(io.BytesIO(get(f"L{LEVEL}/{bz}_{by}_{bx}.{info['image']}"))).convert("RGB"))
 
 
+done = 0
 with ThreadPoolExecutor(16) as ex:
     for (bx, by, bz), img in ex.map(fetch, jobs):
         for z in range(B):
+            gz = bz * B + z
+            if gz not in zi: continue
             zz = z + A
-            tile = img[(zz // cols) * S:(zz // cols) * S + S, (zz % cols) * S:(zz % cols) * S + S]
-            blk = tile[A:A + B, A:A + B]  # [y, x]
-            gz, gy, gx = bz * B + z, by * B, bx * B
-            z0 = gz - v0[2]
-            if not (0 <= z0 < vol.shape[0]):
-                continue
-            ys, xs = slice(max(gy, v0[1]), min(gy + B, v1[1])), slice(max(gx, v0[0]), min(gx + B, v1[0]))
-            if ys.start >= ys.stop or xs.start >= xs.stop:
-                continue
-            vol[z0, ys.start - v0[1]:ys.stop - v0[1], xs.start - v0[0]:xs.stop - v0[0]] = \
-                blk[ys.start - gy:ys.stop - gy, xs.start - gx:xs.stop - gx]
+            tile = img[(zz // cols) * S:(zz // cols) * S + S, (zz % cols) * S:(zz % cols) * S + S][A:A + B, A:A + B]
+            gy, gx = by * B, bx * B
+            ys = slice(max(gy, V0[1]), min(gy + B, V1[1])); xs = slice(max(gx, V0[0]), min(gx + B, V1[0]))
+            if ys.start >= ys.stop or xs.start >= xs.stop: continue
+            vol[zi[gz], ys.start - V0[1]:ys.stop - V0[1], xs.start - V0[0]:xs.stop - V0[0]] = \
+                tile[ys.start - gy:ys.stop - gy, xs.start - gx:xs.stop - gx]
+        done += 1
+        if done % 50 == 0: print(done, flush=True)
 
-out = f"export/female_neck_L{li}"
-os.makedirs(out, exist_ok=True)
-for z in range(vol.shape[0]):
-    Image.fromarray(vol[z]).save(f"{out}/z{z:04d}.jpg", quality=90)
+os.makedirs(OUT, exist_ok=True)
+for k in range(len(zs)):
+    Image.fromarray(vol[k][::-1]).save(f"{OUT}/z{k:04d}.jpg", quality=92)   # flip so anterior is up
 json.dump({"source": "Visible Human Project Female (US National Library of Medicine), via the breensmachines R2 brick store",
-           "level": li, "spacing_mm": sp.tolist(), "origin_mm": (v0 * sp).tolist(), "voxel_origin": v0.tolist(),
-           "shape_zyx": list(vol.shape[:3]), "orientation": info.get("orientation"),
-           "files": "z####.jpg, axial, first file = most superior"}, open(f"{out}/meta.json", "w"), indent=1)
-print("wrote", vol.shape, out)
+           "level": LEVEL, "spacing_mm": [0.33, 0.33, 0.33 * ZSTEP], "voxel_box_L0": [V0.tolist(), V1.tolist()], "zstep": ZSTEP,
+           "files": "z####.jpg, axial, first = most superior; rows flipped so anterior is up; columns: patient right on the left"},
+          open(f"{OUT}/meta.json", "w"), indent=1)
+print("wrote", vol.shape)
