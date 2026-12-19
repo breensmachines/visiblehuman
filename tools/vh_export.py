@@ -13,7 +13,7 @@ BASE = "https://pub-4d0a5e2b933a4e5a85afd2760c09c248.r2.dev/data/"
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"}
 # Neck block at full resolution (level 0, 0.33 mm), voxel box [x0,x1) [y0,y1) [z0,z1), every ZSTEP-th slice
 LEVEL, ZSTEP = 0, 2
-V0 = np.array([540, 60, 320]); V1 = np.array([1540, 860, 1060])   # brow to AP window, full neck/face/upper chest
+V0 = np.array([540, 0, 120]); V1 = np.array([1540, 1000, 1200])   # brow to AP window, full neck/face/upper chest
 OUT = "export/female_headneck_L0"
 
 
