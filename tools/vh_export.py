@@ -4,7 +4,7 @@ as axial JPEG slices (anterior up) plus meta.json.
 Brick format (vhp-bricks-1, see index.html): L{level}/{bz}_{by}_{bx}.webp, each an atlas of
 (brick + 2*apron)^3 voxels, one z-slice per tile, atlasCols tiles per row.
 """
-import base64, io, json, os, urllib.request, urllib.parse
+import base64, gc, io, json, os, urllib.request, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
@@ -13,8 +13,8 @@ BASE = "https://pub-4d0a5e2b933a4e5a85afd2760c09c248.r2.dev/data/"
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"}
 # Neck block at full resolution (level 0, 0.33 mm), voxel box [x0,x1) [y0,y1) [z0,z1), every ZSTEP-th slice
 LEVEL, ZSTEP = 0, 2
-V0 = np.array([804, 162, 534]); V1 = np.array([1264, 722, 954])
-OUT = "export/female_neck_L0"
+V0 = np.array([540, 60, 320]); V1 = np.array([1540, 860, 1060])   # brow to AP window, full neck/face/upper chest
+OUT = "export/female_headneck_L0"
 
 
 def get(rel):
@@ -69,10 +69,16 @@ with ThreadPoolExecutor(16) as ex:
         if done % 50 == 0: print(done, flush=True)
 
 os.makedirs(OUT, exist_ok=True)
-for k in range(len(zs)):
-    Image.fromarray(vol[k][::-1]).save(f"{OUT}/z{k:04d}.jpg", quality=92)   # flip so anterior is up
+H, W = vol.shape[1], vol.shape[2]
+sheets = []
+for k0 in range(0, len(zs), 4):
+    S = np.zeros((2 * H, 2 * W, 3), np.uint8)
+    for k in range(k0, min(k0 + 4, len(zs))):
+        i = k - k0
+        S[(i // 2) * H:(i // 2 + 1) * H, (i % 2) * W:(i % 2 + 1) * W] = vol[k][::-1]   # flip so anterior is up
+    fn = f"ax_{k0 // 4:03d}.jpg"; Image.fromarray(S).save(f"{OUT}/{fn}", quality=86); sheets.append(fn)
 json.dump({"source": "Visible Human Project Female (US National Library of Medicine), via the breensmachines R2 brick store",
            "level": LEVEL, "spacing_mm": [0.33, 0.33, 0.33 * ZSTEP], "voxel_box_L0": [V0.tolist(), V1.tolist()], "zstep": ZSTEP,
-           "files": "z####.jpg, axial, first = most superior; rows flipped so anterior is up; columns: patient right on the left"},
+           "sheets": sheets, "per": 4, "cols": 2, "slice_wh": [W, H], "files": "ax_###.jpg: 2x2 sheets of axial slices, first = most superior; anterior up; patient right on the left"},
           open(f"{OUT}/meta.json", "w"), indent=1)
 print("wrote", vol.shape)
