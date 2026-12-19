@@ -1,0 +1,151 @@
+[
+ {
+  "id": "head",
+  "name": "Head",
+  "box": {
+   "min": [
+    249.9,
+    79,
+    0
+   ],
+   "max": [
+    430.9,
+    293.3,
+    176.7
+   ]
+  }
+ },
+ {
+  "id": "face-neck",
+  "name": "Face & neck",
+  "box": {
+   "min": [
+    245.8,
+    47.5,
+    80.3
+   ],
+   "max": [
+    433.1,
+    296.5,
+    354.5
+   ]
+  }
+ },
+ {
+  "id": "thorax",
+  "name": "Thorax",
+  "box": {
+   "min": [
+    155.5,
+    20,
+    234.1
+   ],
+   "max": [
+    544.2,
+    284,
+    514.4
+   ]
+  }
+ },
+ {
+  "id": "abdomen-pelvis",
+  "name": "Abdomen & pelvis",
+  "box": {
+   "min": [
+    143.9,
+    20,
+    417.7
+   ],
+   "max": [
+    549.5,
+    304,
+    942.9
+   ]
+  }
+ },
+ {
+  "id": "upper-extremity-right",
+  "group": "Upper extremity",
+  "name": "Upper extremity (right)",
+  "box": {
+   "min": [
+    80.6,
+    40,
+    244
+   ],
+   "max": [
+    228,
+    277,
+    832
+   ]
+  }
+ },
+ {
+  "id": "upper-extremity-left",
+  "group": "Upper extremity",
+  "name": "Upper extremity (left)",
+  "box": {
+   "min": [
+    495,
+    33.7,
+    244
+   ],
+   "max": [
+    622.9,
+    277,
+    832
+   ]
+  }
+ },
+ {
+  "id": "lower-extremity",
+  "group": "Lower extremity",
+  "name": "Lower extremities",
+  "box": {
+   "min": [
+    137.6,
+    27.4,
+    832
+   ],
+   "max": [
+    554.8,
+    256.6,
+    1711
+   ]
+  }
+ },
+ {
+  "id": "lower-extremity-right",
+  "group": "Lower extremity",
+  "name": "Lower extremity (right)",
+  "box": {
+   "min": [
+    143.2,
+    40,
+    832
+   ],
+   "max": [
+    343.1,
+    238,
+    1711
+   ]
+  }
+ },
+ {
+  "id": "lower-extremity-left",
+  "group": "Lower extremity",
+  "name": "Lower extremity (left)",
+  "box": {
+   "min": [
+    327.1,
+    40,
+    832
+   ],
+   "max": [
+    554,
+    238,
+    1711
+   ]
+  }
+ }
+]

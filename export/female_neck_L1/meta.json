@@ -1,0 +1,30 @@
+{
+ "source": "Visible Human Project Female (US National Library of Medicine), via the breensmachines R2 brick store",
+ "level": 1,
+ "spacing_mm": [
+  0.66,
+  0.66,
+  0.66
+ ],
+ "origin_mm": [
+  245.52,
+  46.86,
+  149.82
+ ],
+ "voxel_origin": [
+  372,
+  71,
+  227
+ ],
+ "shape_zyx": [
+  311,
+  379,
+  285
+ ],
+ "orientation": {
+  "x": "L",
+  "y": "A",
+  "z": "I"
+ },
+ "files": "z####.jpg, axial, first file = most superior"
+}
